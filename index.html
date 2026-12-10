@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#1e293b">
+    <title>Mein Sport-Tracker</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: #0f172a;
+            color: #f8fafc;
+            margin: 0;
+            padding: 16px;
+        }
+        h1 { text-align: center; font-size: 1.5rem; margin-bottom: 16px; }
+        .tabs {
+            display: flex;
+            gap: 8px;
+            overflow-x: auto;
+            padding-bottom: 8px;
+            margin-bottom: 16px;
+        }
+        .tab-btn {
+            background: #1e293b;
+            color: #94a3b8;
+            border: none;
+            padding: 10px 16px;
+            border-radius: 20px;
+            font-weight: bold;
+            white-space: nowrap;
+            cursor: pointer;
+        }
+        .tab-btn.active { background: #3b82f6; color: white; }
+        .card {
+            background: #1e293b;
+            padding: 16px;
+            border-radius: 12px;
+            margin-bottom: 16px;
+        }
+        input, select, button.action-btn {
+            width: 100%;
+            padding: 12px;
+            margin-top: 8px;
+            margin-bottom: 12px;
+            border-radius: 8px;
+            border: 1px solid #334155;
+            background: #0f172a;
+            color: white;
+            font-size: 1rem;
+            box-sizing: border-box;
+        }
+        button.action-btn {
+            background: #10b981;
+            border: none;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .timer-display {
+            font-size: 3rem;
+            font-weight: bold;
+            text-align: center;
+            margin: 16px 0;
+            color: #38bdf8;
+        }
+        .log-item {
+            background: #0f172a;
+            padding: 10px;
+            border-radius: 8px;
+            margin-top: 8px;
+            border-left: 4px solid #3b82f6;
+            font-size: 0.9rem;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>🏆 Mein Sport-Tracker</h1>
+
+    <!-- Bereiche auswählen -->
+    <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('gym', this)">🏋️ Gym</button>
+        <button class="tab-btn" onclick="switchTab('calisthenics', this)">🤸 Calisthenics</button>
+        <button class="tab-btn" onclick="switchTab('tennis', this)">🎾 Tennis</button>
+        <button class="tab-btn" onclick="switchTab('athletik', this)">⚡ Athletik</button>
+        <button class="tab-btn" onclick="switchTab('zirkel', this)">⏱️ Zirkel-Timer</button>
+    </div>
+
+    <!-- Bereich: Training eintragen -->
+    <div id="tracker-view" class="card">
+        <h2 id="current-category-title">🏋️ Gym Training</h2>
+        <input type="text" id="exercise-name" placeholder="Übung / Drill (z.B. Bankdrücken, Vorhand)">
+        <input type="text" id="exercise-details" placeholder="Details (z.B. 3x10 mit 60kg / 45 Min)">
+        <button class="action-btn" onclick="saveWorkout()">Einheit speichern</button>
+        
+        <h3>Letzte Einheiten</h3>
+        <div id="workout-list"></div>
+    </div>
+
+    <!-- Bereich: Zirkeltraining Timer -->
+    <div id="zirkel-view" class="card" style="display: none;">
+        <h2>⏱️ Zirkeltraining Timer</h2>
+        <label>Belastung (Sekunden):</label>
+        <input type="number" id="work-time" value="40">
+        <label>Pause (Sekunden):</label>
+        <input type="number" id="rest-time" value="20">
+        <div class="timer-display" id="timer-text">Bereit</div>
+        <button class="action-btn" onclick="startCircuit()">Zirkel starten</button>
+        <button class="action-btn" style="background:#ef4444;" onclick="stopCircuit()">Stopp</button>
+    </div>
+
+    <script>
+        let currentCategory = 'gym';
+        let timerInterval;
+
+        function switchTab(category, btn) {
+            currentCategory = category;
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+
+            if (category === 'zirkel') {
+                document.getElementById('tracker-view').style.display = 'none';
+                document.getElementById('zirkel-view').style.display = 'block';
+            } else {
+                document.getElementById('tracker-view').style.display = 'block';
+                document.getElementById('zirkel-view').style.display = 'none';
+                const titles = {
+                    gym: '🏋️ Gym Training',
+                    calisthenics: '🤸 Calisthenics',
+                    tennis: '🎾 Tennis',
+                    athletik: '⚡ Athletik & Speed'
+                };
+                document.getElementById('current-category-title').innerText = titles[category];
+                renderWorkouts();
+            }
+        }
+
+        function saveWorkout() {
+            const name = document.getElementById('exercise-name').value;
+            const details = document.getElementById('exercise-details').value;
+            if (!name) return alert('Bitte eine Übung eingeben!');
+
+            const workouts = JSON.parse(localStorage.getItem('myWorkouts') || '[]');
+            workouts.unshift({
+                category: currentCategory,
+                name: name,
+                details: details,
+                date: new Date().toLocaleDateString('de-DE')
+            });
+            localStorage.setItem('myWorkouts', JSON.stringify(workouts));
+
+            document.getElementById('exercise-name').value = '';
+            document.getElementById('exercise-details').value = '';
+            renderWorkouts();
+        }
+
+        function renderWorkouts() {
+            const list = document.getElementById('workout-list');
+            const workouts = JSON.parse(localStorage.getItem('myWorkouts') || '[]');
+            const filtered = workouts.filter(w => w.category === currentCategory);
+
+            list.innerHTML = filtered.map(w => `
+                <div class="log-item">
+                    <strong>${w.name}</strong> (${w.date})<br>
+                    <span>${w.details}</span>
+                </div>
+            `).join('') || '<p style="color:#64748b;">Noch keine Einträge in diesem Bereich.</p>';
+        }
+
+        function startCircuit() {
+            clearInterval(timerInterval);
+            let work = parseInt(document.getElementById('work-time').value);
+            let rest = parseInt(document.getElementById('rest-time').value);
+            let isWorking = true;
+            let timeLeft = work;
+
+            const display = document.getElementById('timer-text');
+            display.innerText = `POWER: ${timeLeft}s`;
+            display.style.color = '#10b981';
+
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                if (timeLeft <= 0) {
+                    isWorking = !isWorking;
+                    timeLeft = isWorking ? work : rest;
+                    display.style.color = isWorking ? '#10b981' : '#f59e0b';
+                }
+                display.innerText = `${isWorking ? 'POWER' : 'PAUSE'}: ${timeLeft}s`;
+            }, 1000);
+        }
+
+        function stopCircuit() {
+            clearInterval(timerInterval);
+            document.getElementById('timer-text').innerText = 'Gestoppt';
+            document.getElementById('timer-text').style.color = '#38bdf8';
+        }
+
+        renderWorkouts();
+    </script>
+</body>
+</html>
