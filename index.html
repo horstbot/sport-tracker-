@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#efe7dc">
+    <title>ProTrack - Dein Sport Tracker</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><h1 id="header-title">📋 Meine Routinen</h1></header>
+<div class="container">
+    <div id="view-routines" class="view active">
+        <div class="domain-tabs" id="r-domain-tabs">
+            <div class="d-tab active" data-dom="Gym" onclick="setRoutineDomain('Gym')">🏋️ Gym</div>
+            <div class="d-tab" data-dom="Calisthenics" onclick="setRoutineDomain('Calisthenics')">🤸 Cali</div>
+            <div class="d-tab" data-dom="Tennis" onclick="setRoutineDomain('Tennis')">🎾 Tennis</div>
+            <div class="d-tab" data-dom="PreWorkout" onclick="setRoutineDomain('PreWorkout')">⚡ Pre</div>
+            <div class="d-tab" data-dom="Mobilisation" onclick="setRoutineDomain('Mobilisation')">🧘 Mobi</div>
+        </div>
+        <div class="sub-chips" id="r-sub-chips"></div>
+        <button class="btn" onclick="openRoutineModal(null)">+ Neue Routine zusammenbauen</button>
+        <div id="routines-list" style="margin-top: 14px;"></div>
+    </div>
+    <div id="view-workout" class="view">
+        <div id="no-active-workout" class="card" style="text-align:center;">
+            <h3>Kein Training aktiv</h3>
+            <p style="color:var(--muted);">Waehle unter Routinen einen Plan (z.B. Oberkoerper oder Unterkoerper).</p>
+            <button class="btn" onclick="switchView('routines', document.querySelectorAll('.nav-item')[0])">Zu den Routinen</button>
+        </div>
+        <div id="active-workout-area" style="display:none;">
+            <div class="rest-banner">
+                <div><small style="color:var(--muted); display:block;">Pausen-Timer</small><strong id="rest-clock" style="font-size:1.3rem; color:var(--pre);">Bereit</strong></div>
+                <div style="display:flex; gap:6px; align-items:center;">
+                    <select id="default-rest-sec" style="width:auto; margin:0; padding:6px;"><option value="15">15s</option><option value="30">30s</option><option value="45">45s</option><option value="60" selected>60s</option><option value="90">90s</option><option value="120">120s</option></select>
+                    <button class="btn btn-small btn-red" onclick="stopRestTimer()">Stop</button>
+                </div>
+            </div>
+            <div class="card" style="padding:12px 15px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                    <span id="active-badge" class="badge bg-Gym">Gym</span>
+                    <div style="display:flex; align-items:center; gap:6px;">
+                        <select id="workout-mode-select" onchange="toggleWorkoutMode(this.value)" style="width:auto; margin:0; padding:4px 8px; font-size:0.8rem;"><option value="normal">Normales Training</option><option value="circuit">Zirkeltraining</option></select>
+                        <select id="circuit-rounds-select" onchange="updateCircuitRounds(this.value)" style="display:none; width:auto; margin:0; padding:4px 8px; font-size:0.8rem;"><option value="2">2 Runden</option><option value="3" selected>3 Runden</option><option value="4">4 Runden</option><option value="5">5 Runden</option></select>
+                    </div>
+                </div>
+                <h2 id="active-routine-name" style="margin:6px 0 0 0; font-size:1.15rem;">Routine</h2>
+                <div id="circuit-status-text" style="display:none; margin-top:4px; font-size:0.85rem; color:var(--gym); font-weight:bold;"></div>
+            </div>
+            <div id="active-exercises-container"></div>
+            <button class="btn btn-outline" onclick="openAddExerciseToWorkoutModal()">+ Uebung zum Training hinzufuegen</button>
+            <button class="btn btn-green" onclick="finishWorkout()">Training abschliessen</button>
+            <button class="btn btn-red" onclick="cancelWorkout()">Abbrechen</button>
+        </div>
+    </div>
+    <div id="view-exercises" class="view">
+        <div class="domain-tabs" id="e-domain-tabs">
+            <div class="d-tab active" data-dom="Gym" onclick="setExDomain('Gym')">🏋️ Gym</div>
+            <div class="d-tab" data-dom="Calisthenics" onclick="setExDomain('Calisthenics')">🤸 Cali</div>
+            <div class="d-tab" data-dom="Tennis" onclick="setExDomain('Tennis')">🎾 Tennis</div>
+            <div class="d-tab" data-dom="PreWorkout" onclick="setExDomain('PreWorkout')">⚡ Pre</div>
+            <div class="d-tab" data-dom="Mobilisation" onclick="setExDomain('Mobilisation')">🧘 Mobi</div>
+        </div>
+        <div class="sub-chips" id="e-sub-chips"></div>
+        <input type="text" id="ex-search" placeholder="Uebung suchen..." oninput="renderExercises()">
+        <button class="btn" onclick="openNewExerciseModal()">+ Eigene Uebung anlegen</button>
+        <div id="exercises-list" style="margin-top: 14px;"></div>
+    </div>
+    <div id="view-progress" class="view">
+        <div class="card"><h3>Aktivitaet (4 Wochen)</h3><div style="display:flex; gap:10px; flex-wrap:wrap; font-size:0.78rem; margin-bottom:8px;"><span style="color:var(--gym);">● Gym</span><span style="color:var(--cali);">● Cali</span><span style="color:var(--tennis);">● Tennis</span><span style="color:var(--pre);">● Pre</span><span style="color:var(--mobi);">● Mobi</span></div><canvas id="weeks-chart" width="500" height="210"></canvas></div>
+        <div class="card"><h3>Steigerung pro Uebung</h3><select id="progress-ex-select" onchange="renderSingleExerciseChart()"></select><canvas id="single-ex-chart" width="500" height="200"></canvas><div id="exercise-progress-details" style="margin-top:10px;"></div></div>
+        <div class="card"><h3>Verlauf</h3><div id="workout-history-list"></div></div>
+    </div>
+</div>
+<div id="routine-modal" class="modal"><div class="modal-content">
+    <h3 id="r-modal-title">Routine</h3><input type="hidden" id="r-edit-id">
+    <input type="text" id="r-name" placeholder="Name (z.B. Mittwoch Oberkoerper)">
+    <select id="r-domain" onchange="updateModalSubcat()"><option value="Gym">Gym</option><option value="Calisthenics">Calisthenics</option><option value="Tennis">Tennis</option><option value="PreWorkout">Pre-Workout</option><option value="Mobilisation">Mobilisation</option></select>
+    <div id="r-subcat-box"><select id="r-subcat"><option value="Krafttraining">Normales Training</option><option value="Zirkeltraining">Zirkeltraining</option></select></div>
+    <input type="text" id="r-ex-search" placeholder="Uebung filtern..." oninput="filterRoutinePicker()">
+    <div id="r-exercise-picker" style="max-height:200px; overflow-y:auto; background:var(--bg); padding:10px; border-radius:8px; margin-bottom:12px;"></div>
+    <button class="btn btn-green" onclick="saveRoutine()">Speichern</button><button class="btn btn-red" onclick="closeModal('routine-modal')">Abbrechen</button>
+</div></div>
+<div id="add-active-ex-modal" class="modal"><div class="modal-content">
+    <h3>Uebung hinzufuegen</h3>
+    <input type="text" id="active-ex-search" placeholder="Uebung suchen..." oninput="filterActiveExPicker()">
+    <div id="active-ex-picker" style="max-height:250px; overflow-y:auto; background:var(--bg); padding:10px; border-radius:8px; margin-bottom:12px;"></div>
+    <button class="btn btn-red" onclick="closeModal('add-active-ex-modal')">Schliessen</button>
+</div></div>
+<div id="exercise-modal" class="modal"><div class="modal-content">
+    <h3>Eigene Uebung</h3><input type="text" id="new-ex-name" placeholder="Name">
+    <select id="new-ex-dom" onchange="toggleNewExSub()"><option value="Gym">Gym</option><option value="Calisthenics">Calisthenics</option><option value="Tennis">Tennis</option><option value="PreWorkout">Pre-Workout</option><option value="Mobilisation">Mobilisation</option></select>
+    <div id="new-ex-sub-box"><select id="new-ex-sub"><option value="Krafttraining">Normales Training</option><option value="Zirkeltraining">Zirkeltraining</option></select></div>
+    <select id="new-ex-type"><option value="weight_reps">Gewicht / Band & Wdh.</option><option value="reps">Nur Wdh.</option><option value="time">Sekunden</option></select>
+    <textarea id="new-ex-desc" rows="2" placeholder="Tipps..."></textarea>
+    <button class="btn btn-green" onclick="saveNewExercise()">Speichern</button><button class="btn btn-red" onclick="closeModal('exercise-modal')">Schliessen</button>
+</div></div>
+<div id="detail-modal" class="modal"><div class="modal-content" id="detail-modal-body"></div></div>
+<nav class="bottom-nav">
+    <button class="nav-item active" onclick="switchView('routines', this)"><span class="icon">📋</span>Routinen</button>
+    <button class="nav-item" onclick="switchView('workout', this)"><span class="icon">▶️</span>Training</button>
+    <button class="nav-item" onclick="switchView('exercises', this)"><span class="icon">📚</span>Uebungen</button>
+    <button class="nav-item" onclick="switchView('progress', this)"><span class="icon">📈</span>Progress</button>
+</nav>
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
